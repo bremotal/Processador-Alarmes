@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace ProcessadorAlarmes
@@ -13,6 +14,8 @@ namespace ProcessadorAlarmes
     {
         private string? arquivoEntrada;
 
+        private Panel pnlLogo = null!;
+        private PictureBox picLogo = null!;
         private Panel pnlDrop = null!;
         private Label lblDrop = null!;
         private Label lblStatus = null!;
@@ -35,15 +38,31 @@ namespace ProcessadorAlarmes
 
         public Form1()
         {
-            this.Text = "Processador de Alarmes - Drag & Drop";
-            this.Size = new Size(750, 550);
+            this.Text = "ALE GROUP - Processador de Alarmes";
+            this.Size = new Size(780, 680);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.AllowDrop = true;
             this.BackColor = Color.White;
 
+            var icone = CarregarIconeEmbutido();
+            if (icone != null) this.Icon = icone;
+
+            pnlLogo = new Panel();
+            pnlLogo.Dock = DockStyle.Top;
+            pnlLogo.Height = 110;
+            pnlLogo.BackColor = Color.FromArgb(5, 15, 30);
+
+            picLogo = new PictureBox();
+            picLogo.Dock = DockStyle.Fill;
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.BackColor = Color.FromArgb(5, 15, 30);
+            picLogo.Image = CarregarLogoEmbutido();
+
+            pnlLogo.Controls.Add(picLogo);
+
             pnlDrop = new Panel();
             pnlDrop.Dock = DockStyle.Top;
-            pnlDrop.Height = 130;
+            pnlDrop.Height = 120;
             pnlDrop.BackColor = Color.FromArgb(200, 230, 255);
             pnlDrop.BorderStyle = BorderStyle.FixedSingle;
             pnlDrop.AllowDrop = true;
@@ -137,6 +156,7 @@ namespace ProcessadorAlarmes
             this.Controls.Add(pnlBotoes);
             this.Controls.Add(lblStatus);
             this.Controls.Add(pnlDrop);
+            this.Controls.Add(pnlLogo);
 
             this.DragEnter += (s, e) =>
             {
@@ -148,6 +168,32 @@ namespace ProcessadorAlarmes
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
                 if (files.Length > 0) ReceberArquivo(files[0]);
             };
+        }
+
+        private static Stream? AbrirRecurso(string sufixoNome)
+        {
+            Assembly asm = Assembly.GetExecutingAssembly();
+            string? nome = asm.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith(sufixoNome, StringComparison.OrdinalIgnoreCase));
+            return nome != null ? asm.GetManifestResourceStream(nome) : null;
+        }
+
+        private static Image? CarregarLogoEmbutido()
+        {
+            using Stream? s = AbrirRecurso("logo.png");
+            if (s == null) return null;
+
+            using MemoryStream ms = new MemoryStream();
+            s.CopyTo(ms);
+            ms.Position = 0;
+            return Image.FromStream(ms);
+        }
+
+        private static Icon? CarregarIconeEmbutido()
+        {
+            using Stream? s = AbrirRecurso("app.ico");
+            if (s == null) return null;
+            return new Icon(s);
         }
 
         private void ReceberArquivo(string caminho)
@@ -280,9 +326,6 @@ namespace ProcessadorAlarmes
                     XLColor leituraBg = XLColor.FromArgb(0, 176, 240);
                     XLColor cinzaPreenchido = XLColor.FromArgb(191, 191, 191);
 
-                    // =========================================================
-                    // ABA 1: Alarmes
-                    // =========================================================
                     IXLWorksheet wsAlarmes = workbookOut.Worksheets.Add("Alarmes");
                     wsAlarmes.ShowGridLines = true;
 
@@ -318,16 +361,12 @@ namespace ProcessadorAlarmes
                     wsAlarmes.Range(1, 1, ultAlarmes, 5).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                     wsAlarmes.Range(1, 1, ultAlarmes, 5).SetAutoFilter();
                     wsAlarmes.SheetView.FreezeRows(1);
-
                     wsAlarmes.Range(1, 1, ultAlarmes, 5).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                     wsAlarmes.Range(1, 1, ultAlarmes, 5).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
                     progressBar.Value = 60;
                     Application.DoEvents();
 
-                    // =========================================================
-                    // ABA 2: Resumo Alarmes Geral
-                    // =========================================================
                     IXLWorksheet wsGeral = workbookOut.Worksheets.Add("Resumo Alarmes Geral");
                     wsGeral.ShowGridLines = true;
 
@@ -361,22 +400,18 @@ namespace ProcessadorAlarmes
                     wsGeral.Range(1, 1, ultGeral, 5).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                     wsGeral.Range(1, 1, ultGeral, 5).SetAutoFilter();
                     wsGeral.SheetView.FreezeRows(1);
-
                     wsGeral.Range(1, 1, ultGeral, 5).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                     wsGeral.Range(1, 1, ultGeral, 5).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
                     progressBar.Value = 80;
                     Application.DoEvents();
 
-                    // =========================================================
-                    // ABA 3: Resumo Alarmes
-                    // =========================================================
                     IXLWorksheet wsResumo = workbookOut.Worksheets.Add("Resumo Alarmes");
                     wsResumo.ShowGridLines = true;
 
                     string[] headersResumo = {
                         "AL_TAG", "AL_MESSAGE",
-                        "LLL\nSDS_L", "LL\nSOL_L", "L\nNOL_L", "H\nNOL_H", "HH\nSOL_H", "HHH\nSDS_H",
+                        "LLL\nSDL_L", "LL\nSOL_L", "L\nNOL_L", "H\nNOL_H", "HH\nSOL_H", "HHH\nSDL_H",
                         "LEITURA", "SETOR", "RESPONSÁVEL", "AÇÃO", "ÚLTIMA\nAÇÃO",
                         "TOTAL\nOCORRÊNCIAS", "PRIMEIRA\nOCORRÊNCIA"
                     };
@@ -411,11 +446,8 @@ namespace ProcessadorAlarmes
                     int ultimaLinha = rowIdx - 1;
 
                     wsResumo.Columns(1, 15).AdjustToContents();
-
-                    // Coluna AÇÃO (12): largura máxima de 57 (≈400px) + quebra de texto
                     wsResumo.Column(12).Width = 57;
                     wsResumo.Column(12).Style.Alignment.WrapText = true;
-
                     wsResumo.Row(1).Height = 30;
 
                     wsResumo.Range(1, 1, ultimaLinha, headersResumo.Length).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
@@ -432,26 +464,16 @@ namespace ProcessadorAlarmes
 
                     wsResumo.Range(1, 1, ultimaLinha, headersResumo.Length).SetAutoFilter();
                     wsResumo.SheetView.FreezeRows(1);
-
                     wsResumo.Range(1, 1, ultimaLinha, headersResumo.Length).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                     wsResumo.Range(1, 1, ultimaLinha, headersResumo.Length).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
 
-                    // =========================================================
-                    // FORMATAÇÃO CONDICIONAL para refletir edições manuais no Excel
-                    // =========================================================
                     if (ultimaLinha >= 2)
                     {
-                        // Regra 1: C2:H... -> se NÃO(ÉCÉL.VAZIA(C2)) então fundo cinza 191,191,191
                         var rangeCH = wsResumo.Range(2, 3, ultimaLinha, 8);
-                        rangeCH.AddConditionalFormat()
-                            .WhenNotBlank()
-                            .Fill.SetBackgroundColor(cinzaPreenchido);
+                        rangeCH.AddConditionalFormat().WhenNotBlank().Fill.SetBackgroundColor(cinzaPreenchido);
 
-                        // Regra 2: I2:I... -> se NÃO(ÉCÉL.VAZIA(I2)) então fundo azul 0,176,240
                         var rangeI = wsResumo.Range(2, 9, ultimaLinha, 9);
-                        rangeI.AddConditionalFormat()
-                            .WhenNotBlank()
-                            .Fill.SetBackgroundColor(leituraBg);
+                        rangeI.AddConditionalFormat().WhenNotBlank().Fill.SetBackgroundColor(leituraBg);
                     }
 
                     progressBar.Value = 95;
@@ -480,15 +502,6 @@ namespace ProcessadorAlarmes
                 btnSelecionar.Enabled = true;
                 btnLimpar.Enabled = true;
             }
-        }
-
-        private bool TemConteudo(IXLCell cell)
-        {
-            if (cell.IsEmpty())
-                return false;
-
-            string texto = (cell.Value.ToString() ?? "").Trim();
-            return texto.Length > 0;
         }
 
         private string InferirSetor(string tag)

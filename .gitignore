@@ -2,7 +2,14 @@
 obj/
 .vs/
 packages/
+publish/
 *.user
 *.suo
 *.log
 ALARMES_PROCESSADO_*.xlsx
+Properties/PublishProfiles/
+publish/
+*.resx
+Properties/PublishProfiles/
+publish/
+*.resx
